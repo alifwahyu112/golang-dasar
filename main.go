@@ -1,5 +1,4 @@
 package main
-package main
 
 import (
 	"database/sql"
@@ -48,6 +47,32 @@ func init() {
 	// Buat DSN (Data Source Name) dari config
 	var dsn string
 	if DB_PASSWORD == "" {
+		dsn = fmt.Sprintf("%s@tcp(%s:%s)/?charset=utf8mb4&parseTime=True",
+			DB_USER, DB_HOST, DB_PORT)
+	} else {
+		dsn = fmt.Sprintf("%s:%s@tcp(%s:%s)/?charset=utf8mb4&parseTime=True",
+			DB_USER, DB_PASSWORD, DB_HOST, DB_PORT)
+	}
+
+	// Koneksi awal ke MySQL (tanpa database spesifik)
+	dbTemp, err := sql.Open("mysql", dsn)
+	if err != nil {
+		panic("❌ Error membuka koneksi MySQL: " + err.Error())
+	}
+	defer dbTemp.Close()
+
+	// Test koneksi
+	if err := dbTemp.Ping(); err != nil {
+		panic("❌ Gagal terhubung ke MySQL: " + err.Error())
+	}
+
+	fmt.Println("✓ Terhubung ke MySQL server")
+
+	// Buat database
+	createDatabase()
+
+	// Sekarang koneksi ke database spesifik
+	if DB_PASSWORD == "" {
 		dsn = fmt.Sprintf("%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True",
 			DB_USER, DB_HOST, DB_PORT, DB_NAME)
 	} else {
@@ -57,41 +82,43 @@ func init() {
 
 	db, err = sql.Open("mysql", dsn)
 	if err != nil {
-		panic("Error membuka koneksi MySQL: " + err.Error())
+		panic("❌ Error membuka koneksi MySQL ke database: " + err.Error())
 	}
 
-	// Test koneksi
+	// Test koneksi ke database
 	if err := db.Ping(); err != nil {
-		panic("Gagal terhubung ke database: " + err.Error())
+		panic("❌ Gagal terhubung ke database: " + err.Error())
 	}
 
-	fmt.Println("✓ Terhubung ke database MySQL: " + DB_NAME)
+	fmt.Println("✓ Terhubung ke database: " + DB_NAME)
 
-	createDatabase()
 	createTables()
+	fmt.Println("✓ Tabel-tabel berhasil disiapkan")
 }
 
 func createDatabase() {
 	// Buat database jika belum ada
 	var dsn string
 	if DB_PASSWORD == "" {
-		dsn = fmt.Sprintf("%s@tcp(%s:%s)/",
+		dsn = fmt.Sprintf("%s@tcp(%s:%s)/?charset=utf8mb4&parseTime=True",
 			DB_USER, DB_HOST, DB_PORT)
 	} else {
-		dsn = fmt.Sprintf("%s:%s@tcp(%s:%s)/",
+		dsn = fmt.Sprintf("%s:%s@tcp(%s:%s)/?charset=utf8mb4&parseTime=True",
 			DB_USER, DB_PASSWORD, DB_HOST, DB_PORT)
 	}
 
 	dbCreate, err := sql.Open("mysql", dsn)
 	if err != nil {
-		panic(err)
+		panic("❌ Error koneksi untuk membuat database: " + err.Error())
 	}
 	defer dbCreate.Close()
 
-	_, err = dbCreate.Exec("CREATE DATABASE IF NOT EXISTS " + DB_NAME + " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
-	if err != nil {
-		panic("Gagal membuat database: " + err.Error())
+	createSQL := fmt.Sprintf("CREATE DATABASE IF NOT EXISTS `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", DB_NAME)
+	if _, err := dbCreate.Exec(createSQL); err != nil {
+		panic("❌ Gagal membuat database: " + err.Error())
 	}
+
+	fmt.Println("✓ Database '" + DB_NAME + "' siap")
 }
 
 func createTables() {
@@ -102,7 +129,9 @@ func createTables() {
 		quantity INT NOT NULL,
 		unit VARCHAR(50) NOT NULL,
 		status VARCHAR(50) DEFAULT 'Belum Dipesan',
-		date DATETIME NOT NULL
+		date DATETIME NOT NULL,
+		KEY idx_status (status),
+		KEY idx_date (date)
 	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 	`
 
@@ -112,7 +141,9 @@ func createTables() {
 		name VARCHAR(255) NOT NULL,
 		role VARCHAR(100) NOT NULL,
 		status VARCHAR(50) DEFAULT 'Aktif',
-		date DATETIME NOT NULL
+		date DATETIME NOT NULL,
+		KEY idx_status (status),
+		KEY idx_date (date)
 	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 	`
 
@@ -121,17 +152,35 @@ func createTables() {
 		id INT AUTO_INCREMENT PRIMARY KEY,
 		worker_id INT NOT NULL,
 		date DATE NOT NULL,
-		check_in TIME,
-		check_out TIME,
+		check_in TIME NULL,
+		check_out TIME NULL,
 		status VARCHAR(50) DEFAULT 'Belum Absen',
 		FOREIGN KEY(worker_id) REFERENCES workers(id) ON DELETE CASCADE,
-		INDEX idx_worker_date (worker_id, date)
+		UNIQUE KEY unique_worker_date (worker_id, date),
+		KEY idx_date (date)
 	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 	`
 
-	db.Exec(materialsTable)
-	db.Exec(workersTable)
-	db.Exec(attendanceTable)
+	_, err1 := db.Exec(materialsTable)
+	if err1 != nil && !isTableExistsError(err1) {
+		fmt.Println("⚠️  Warning membuat tabel materials:", err1)
+	}
+
+	_, err2 := db.Exec(workersTable)
+	if err2 != nil && !isTableExistsError(err2) {
+		fmt.Println("⚠️  Warning membuat tabel workers:", err2)
+	}
+
+	_, err3 := db.Exec(attendanceTable)
+	if err3 != nil && !isTableExistsError(err3) {
+		fmt.Println("⚠️  Warning membuat tabel attendance:", err3)
+	}
+}
+
+func isTableExistsError(err error) bool {
+	return err.Error() == "Error 1050: Table 'materials' already exists" ||
+		err.Error() == "Error 1050: Table 'workers' already exists" ||
+		err.Error() == "Error 1050: Table 'attendance' already exists"
 }
 
 func main() {
@@ -229,15 +278,24 @@ func updateMaterial(w http.ResponseWriter, r *http.Request) {
 	if r.Method == "POST" {
 		id := r.FormValue("id")
 		status := r.FormValue("status")
-		db.Exec("UPDATE materials SET status = ? WHERE id = ?", status, id)
+		_, err := db.Exec("UPDATE materials SET status = ? WHERE id = ?", status, id)
+		if err != nil {
+			http.Error(w, "Error: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
 		http.Redirect(w, r, "/materials", http.StatusSeeOther)
 		return
 	}
 
 	id := r.FormValue("id")
 	var m Material
-	db.QueryRow("SELECT id, name, quantity, unit, status, date FROM materials WHERE id = ?", id).
+	err := db.QueryRow("SELECT id, name, quantity, unit, status, date FROM materials WHERE id = ?", id).
 		Scan(&m.ID, &m.Name, &m.Quantity, &m.Unit, &m.Status, &m.Date)
+	
+	if err != nil {
+		http.Error(w, "Material tidak ditemukan: "+err.Error(), http.StatusNotFound)
+		return
+	}
 
 	tmpl := template.Must(template.ParseFiles("templates/edit-material.html"))
 	tmpl.Execute(w, m)
@@ -330,11 +388,22 @@ func checkIn(w http.ResponseWriter, r *http.Request) {
 
 		if err == sql.ErrNoRows {
 			// Buat record baru
-			db.Exec("INSERT INTO attendance (worker_id, date, check_in, status) VALUES (?, ?, ?, ?)",
+			_, execErr := db.Exec("INSERT INTO attendance (worker_id, date, check_in, status) VALUES (?, ?, ?, ?)",
 				workerID, date, checkInTime, "Sudah Hadir")
-		} else {
+			if execErr != nil {
+				http.Error(w, "Error check-in: "+execErr.Error(), http.StatusInternalServerError)
+				return
+			}
+		} else if err == nil {
 			// Update check_in jika belum ada
-			db.Exec("UPDATE attendance SET check_in = ?, status = ? WHERE id = ?", checkInTime, "Sudah Hadir", id)
+			_, execErr := db.Exec("UPDATE attendance SET check_in = ?, status = ? WHERE id = ?", checkInTime, "Sudah Hadir", id)
+			if execErr != nil {
+				http.Error(w, "Error check-in: "+execErr.Error(), http.StatusInternalServerError)
+				return
+			}
+		} else {
+			http.Error(w, "Error: "+err.Error(), http.StatusInternalServerError)
+			return
 		}
 
 		http.Redirect(w, r, "/attendance", http.StatusSeeOther)
@@ -348,8 +417,12 @@ func checkOut(w http.ResponseWriter, r *http.Request) {
 		checkOutTime := time.Now().Format("15:04:05")
 		date := time.Now().Format("2006-01-02")
 
-		db.Exec("UPDATE attendance SET check_out = ? WHERE worker_id = ? AND date = ?",
+		_, err := db.Exec("UPDATE attendance SET check_out = ? WHERE worker_id = ? AND date = ?",
 			checkOutTime, workerID, date)
+		if err != nil {
+			http.Error(w, "Error check-out: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
 
 		http.Redirect(w, r, "/attendance", http.StatusSeeOther)
 		return
