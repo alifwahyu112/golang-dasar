@@ -42,6 +42,17 @@ type AttendanceRecord struct {
 
 var db *sql.DB
 
+// Helper function untuk parse template dengan custom functions
+func parseTemplate(filename string) *template.Template {
+	funcMap := template.FuncMap{
+		"add": func(a, b int) int {
+			return a + b
+		},
+	}
+	fullPath := "templates/" + filename
+	return template.Must(template.New(filename).Funcs(funcMap).ParseFiles(fullPath))
+}
+
 func init() {
 	var err error
 	// Buat DSN (Data Source Name) dari config
@@ -213,11 +224,16 @@ func main() {
 	fmt.Println("✓ Database: MySQL (" + DB_NAME + ")")
 	fmt.Println("✓ Server berjalan di: http://localhost:8080")
 	fmt.Println(separator + "\n")
-	http.ListenAndServe(":8080", nil)
+	
+	err := http.ListenAndServe(":8080", nil)
+	if err != nil {
+		fmt.Printf("❌ Server Error: %v\n", err)
+		panic(err)
+	}
 }
 
 func home(w http.ResponseWriter, r *http.Request) {
-	tmpl := template.Must(template.ParseFiles("templates/index.html"))
+	tmpl := parseTemplate("index.html")
 	tmpl.Execute(w, nil)
 }
 
@@ -241,7 +257,7 @@ func materialsPage(w http.ResponseWriter, r *http.Request) {
 		materials = append(materials, m)
 	}
 
-	tmpl := template.Must(template.ParseFiles("templates/materials.html"))
+	tmpl := parseTemplate("materials.html")
 	tmpl.Execute(w, materials)
 }
 
@@ -264,7 +280,7 @@ func addMaterial(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl := template.Must(template.ParseFiles("templates/add-material.html"))
+	tmpl := parseTemplate("add-material.html")
 	tmpl.Execute(w, nil)
 }
 
@@ -291,13 +307,13 @@ func updateMaterial(w http.ResponseWriter, r *http.Request) {
 	var m Material
 	err := db.QueryRow("SELECT id, name, quantity, unit, status, date FROM materials WHERE id = ?", id).
 		Scan(&m.ID, &m.Name, &m.Quantity, &m.Unit, &m.Status, &m.Date)
-	
+
 	if err != nil {
 		http.Error(w, "Material tidak ditemukan: "+err.Error(), http.StatusNotFound)
 		return
 	}
 
-	tmpl := template.Must(template.ParseFiles("templates/edit-material.html"))
+	tmpl := parseTemplate("edit-material.html")
 	tmpl.Execute(w, m)
 }
 
@@ -321,7 +337,7 @@ func workersPage(w http.ResponseWriter, r *http.Request) {
 		workers = append(workers, wk)
 	}
 
-	tmpl := template.Must(template.ParseFiles("templates/workers.html"))
+	tmpl := parseTemplate("workers.html")
 	tmpl.Execute(w, workers)
 }
 
@@ -341,7 +357,7 @@ func addWorker(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tmpl := template.Must(template.ParseFiles("templates/add-worker.html"))
+	tmpl := parseTemplate("add-worker.html")
 	tmpl.Execute(w, nil)
 }
 
@@ -372,7 +388,7 @@ func attendancePage(w http.ResponseWriter, r *http.Request) {
 		workers = append(workers, wk)
 	}
 
-	tmpl := template.Must(template.ParseFiles("templates/attendance.html"))
+	tmpl := parseTemplate("attendance.html")
 	tmpl.Execute(w, workers)
 }
 
@@ -452,6 +468,6 @@ func attendanceHistory(w http.ResponseWriter, r *http.Request) {
 		records = append(records, ar)
 	}
 
-	tmpl := template.Must(template.ParseFiles("templates/attendance-history.html"))
+	tmpl := parseTemplate("attendance-history.html")
 	tmpl.Execute(w, records)
 }
