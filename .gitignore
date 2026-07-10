@@ -1,0 +1,8 @@
+*.db
+*.exe
+*.out
+*.log
+.DS_Store
+.vscode/
+construction.db-shm
+construction.db-wal

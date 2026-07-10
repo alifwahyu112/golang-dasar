@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Pekerja - Proyek Pembangunan</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>👷 Kelola Data Pekerja</h1>
+        </header>
+
+        <nav>
+            <a href="/">Beranda</a>
+            <a href="/materials">📦 Kelola Bahan</a>
+            <a href="/workers">👷 Kelola Pekerja</a>
+            <a href="/attendance">✓ Absensi Harian</a>
+            <a href="/attendance-history">📋 Riwayat Absensi</a>
+        </nav>
+
+        <div class="content">
+            <div class="btn-group">
+                <a href="/add-worker" class="btn btn-success">+ Tambah Pekerja</a>
+            </div>
+
+            {{if .}}
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Pekerja</th>
+                        <th>Posisi/Jabatan</th>
+                        <th>Status</th>
+                        <th>Tanggal Bergabung</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range $index, $worker := .}}
+                    <tr>
+                        <td>{{add $index 1}}</td>
+                        <td>{{$worker.Name}}</td>
+                        <td>{{$worker.Role}}</td>
+                        <td>
+                            <span class="status-badge 
+                                {{if eq $worker.Status "Aktif"}}status-success
+                                {{else}}status-danger{{end}}">
+                                {{$worker.Status}}
+                            </span>
+                        </td>
+                        <td>{{$worker.Date}}</td>
+                        <td>
+                            <form method="POST" action="/delete-worker" style="display:inline;" 
+                                  onsubmit="return confirm('Yakin ingin menghapus pekerja ini?')">
+                                <input type="hidden" name="id" value="{{$worker.ID}}">
+                                <button type="submit" class="btn btn-danger">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+            {{else}}
+            <p style="text-align: center; color: #999; padding: 40px;">Belum ada data pekerja. Tambahkan pekerja baru!</p>
+            {{end}}
+        </div>
+    </div>
+</body>
+</html>

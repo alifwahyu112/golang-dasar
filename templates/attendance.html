@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Pekerja - Proyek Pembangunan</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✓ Absensi Pekerja Harian</h1>
+        </header>
+
+        <nav>
+            <a href="/">Beranda</a>
+            <a href="/materials">📦 Kelola Bahan</a>
+            <a href="/workers">👷 Kelola Pekerja</a>
+            <a href="/attendance">✓ Absensi Harian</a>
+            <a href="/attendance-history">📋 Riwayat Absensi</a>
+        </nav>
+
+        <div class="content">
+            <div style="background: #e8f4f8; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                <p><strong>Tanggal Hari Ini:</strong> <span id="today"></span></p>
+                <p style="margin: 0; color: #666; font-size: 14px;">Gunakan tombol Check-In untuk mencatat kehadiran pekerja</p>
+            </div>
+
+            {{if .}}
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Pekerja</th>
+                        <th>Posisi</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range $index, $worker := .}}
+                    <tr>
+                        <td>{{add $index 1}}</td>
+                        <td>{{$worker.Name}}</td>
+                        <td>{{$worker.Role}}</td>
+                        <td>
+                            <div style="display: flex; gap: 10px;">
+                                <form method="POST" action="/check-in" style="display:inline;">
+                                    <input type="hidden" name="worker_id" value="{{$worker.ID}}">
+                                    <button type="submit" class="btn btn-success">✓ Check-In</button>
+                                </form>
+                                <form method="POST" action="/check-out" style="display:inline;">
+                                    <input type="hidden" name="worker_id" value="{{$worker.ID}}">
+                                    <button type="submit" class="btn btn-info">✕ Check-Out</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+            {{else}}
+            <p style="text-align: center; color: #999; padding: 40px;">Belum ada pekerja aktif. Tambahkan pekerja terlebih dahulu!</p>
+            {{end}}
+
+            <div style="margin-top: 30px;">
+                <a href="/attendance-history" class="btn btn-info">📋 Lihat Riwayat Absensi</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tampilkan tanggal hari ini
+        const today = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('today').textContent = today.toLocaleDateString('id-ID', options);
+    </script>
+</body>
+</html>

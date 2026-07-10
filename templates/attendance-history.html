@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Absensi - Proyek Pembangunan</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📋 Riwayat Absensi Pekerja</h1>
+        </header>
+
+        <nav>
+            <a href="/">Beranda</a>
+            <a href="/materials">📦 Kelola Bahan</a>
+            <a href="/workers">👷 Kelola Pekerja</a>
+            <a href="/attendance">✓ Absensi Harian</a>
+            <a href="/attendance-history">📋 Riwayat Absensi</a>
+        </nav>
+
+        <div class="content">
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-bottom: 20px; border-left: 4px solid #ffc107;">
+                <p style="margin: 0; color: #856404;"><strong>ℹ️ Info:</strong> Tabel di bawah menampilkan riwayat absensi seluruh pekerja</p>
+            </div>
+
+            {{if .}}
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Pekerja</th>
+                        <th>Tanggal</th>
+                        <th>Check-In</th>
+                        <th>Check-Out</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range $index, $record := .}}
+                    <tr>
+                        <td>{{add $index 1}}</td>
+                        <td>{{$record.Name}}</td>
+                        <td>{{$record.Date}}</td>
+                        <td>
+                            {{if $record.CheckIn}}
+                                <span style="color: #27ae60; font-weight: bold;">{{$record.CheckIn}}</span>
+                            {{else}}
+                                <span style="color: #999;">-</span>
+                            {{end}}
+                        </td>
+                        <td>
+                            {{if $record.CheckOut}}
+                                <span style="color: #e74c3c; font-weight: bold;">{{$record.CheckOut}}</span>
+                            {{else}}
+                                <span style="color: #999;">-</span>
+                            {{end}}
+                        </td>
+                        <td>
+                            <span class="status-badge 
+                                {{if eq $record.Status "Sudah Hadir"}}status-success
+                                {{else}}status-pending{{end}}">
+                                {{$record.Status}}
+                            </span>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+            {{else}}
+            <p style="text-align: center; color: #999; padding: 40px;">Belum ada data absensi. Lakukan check-in pekerja terlebih dahulu!</p>
+            {{end}}
+        </div>
+    </div>
+</body>
+</html>

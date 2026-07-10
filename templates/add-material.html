@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Bahan - Proyek Pembangunan</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📦 Tambah Bahan Baru</h1>
+        </header>
+
+        <nav>
+            <a href="/">Beranda</a>
+            <a href="/materials">📦 Kelola Bahan</a>
+            <a href="/workers">👷 Kelola Pekerja</a>
+            <a href="/attendance">✓ Absensi Harian</a>
+            <a href="/attendance-history">📋 Riwayat Absensi</a>
+        </nav>
+
+        <div class="content">
+            <form method="POST" action="/add-material">
+                <div class="form-group">
+                    <label for="name">Nama Bahan <span style="color: red;">*</span></label>
+                    <input type="text" id="name" name="name" required placeholder="Contoh: Semen, Pasir, Besi, dll">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="quantity">Jumlah <span style="color: red;">*</span></label>
+                        <input type="number" id="quantity" name="quantity" required min="1" placeholder="10">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="unit">Satuan <span style="color: red;">*</span></label>
+                        <select id="unit" name="unit" required>
+                            <option value="">-- Pilih Satuan --</option>
+                            <option value="Kg">Kilogram (Kg)</option>
+                            <option value="Liter">Liter</option>
+                            <option value="Pcs">Pieces (Pcs)</option>
+                            <option value="Pack">Pack</option>
+                            <option value="Dus">Dus</option>
+                            <option value="Meter">Meter</option>
+                            <option value="Meter Kubik">Meter Kubik (M³)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status Pengadaan <span style="color: red;">*</span></label>
+                    <select id="status" name="status" required>
+                        <option value="Belum Dipesan">Belum Dipesan</option>
+                        <option value="Sudah Dipesan">Sudah Dipesan</option>
+                        <option value="Dalam Perjalanan">Dalam Perjalanan</option>
+                        <option value="Sudah Tiba">Sudah Tiba</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 30px;">
+                    <button type="submit" class="btn btn-success">💾 Simpan</button>
+                    <a href="/materials" class="btn" style="background: #999;">✕ Batal</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

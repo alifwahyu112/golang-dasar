@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Bahan - Proyek Pembangunan</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📦 Kelola Bahan Proyek</h1>
+        </header>
+
+        <nav>
+            <a href="/">Beranda</a>
+            <a href="/materials">📦 Kelola Bahan</a>
+            <a href="/workers">👷 Kelola Pekerja</a>
+            <a href="/attendance">✓ Absensi Harian</a>
+            <a href="/attendance-history">📋 Riwayat Absensi</a>
+        </nav>
+
+        <div class="content">
+            <div class="btn-group">
+                <a href="/add-material" class="btn btn-success">+ Tambah Bahan</a>
+            </div>
+
+            {{if .}}
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Bahan</th>
+                        <th>Jumlah</th>
+                        <th>Satuan</th>
+                        <th>Status</th>
+                        <th>Tanggal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range $index, $material := .}}
+                    <tr>
+                        <td>{{add $index 1}}</td>
+                        <td>{{$material.Name}}</td>
+                        <td>{{$material.Quantity}}</td>
+                        <td>{{$material.Unit}}</td>
+                        <td>
+                            <span class="status-badge 
+                                {{if eq $material.Status "Sudah Tiba"}}status-success
+                                {{else if eq $material.Status "Dalam Perjalanan"}}status-pending
+                                {{else}}status-pending{{end}}">
+                                {{$material.Status}}
+                            </span>
+                        </td>
+                        <td>{{$material.Date}}</td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="/update-material?id={{$material.ID}}" class="btn btn-info">Edit</a>
+                                <form method="POST" action="/delete-material" style="display:inline;" 
+                                      onsubmit="return confirm('Yakin ingin menghapus?')">
+                                    <input type="hidden" name="id" value="{{$material.ID}}">
+                                    <button type="submit" class="btn btn-danger">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+            {{else}}
+            <p style="text-align: center; color: #999; padding: 40px;">Belum ada data bahan. Tambahkan bahan baru!</p>
+            {{end}}
+        </div>
+    </div>
+</body>
+</html>
